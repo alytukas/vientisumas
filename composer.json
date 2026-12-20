@@ -1,0 +1,46 @@
+{
+    "name": "alyta/vientisumas",
+    "description": "Failu vientisumo manifestas Laravel projektams: kontroliniu sumu sarasas, periodine patikra ir laiskas, kai serveryje atsiranda failas, kurio neturejo buti",
+    "type": "library",
+    "keywords": ["laravel", "integrity", "security", "manifest", "checksum"],
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "illuminate/console": "^11.0|^12.0",
+        "illuminate/mail": "^11.0|^12.0",
+        "illuminate/support": "^11.0|^12.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0|^10.0",
+        "pestphp/pest": "^3.0|^4.0",
+        "laravel/pint": "^1.18"
+    },
+    "autoload": {
+        "psr-4": {
+            "Alyta\\Vientisumas\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Alyta\\Vientisumas\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Alyta\\Vientisumas\\VientisumasServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "pest",
+        "lint": "pint"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
