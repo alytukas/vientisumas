@@ -19,11 +19,14 @@ ten, kur jo nepasiekia naršyklė.
 
 ## Diegimas
 
+Paketo Packagist'e nėra, tad pirma nurodomas repozitoriumas:
+
 ```bash
+composer config repositories.vientisumas vcs https://github.com/alytukas/vientisumas
 composer require alyta/vientisumas
 ```
 
-Privačiam repozitoriumui – į projekto `composer.json`:
+Tas pats rankomis – į projekto `composer.json`:
 
 ```json
 "repositories": [
