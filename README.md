@@ -101,6 +101,15 @@ Paketas pats užregistruoja patikras Laravel tvarkaraštyje. Serveryje tereikia
 * * * * * cd /kelias/i/projekta && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+Kada paleisti, nurodoma dviem būdais: „07:00" yra laikas, o „0 * * * *" –
+cron išraiška. Greitoji patikra pigi (kelios sekundės, ir jokio laiško, kol
+nieko naujo), tad kas valanda jai visai tinka:
+
+```php
+'greita' => ['0 * * * *'],
+'pilna'  => '03:30',
+```
+
 Numatytai: greitoji patikra 07:00, 13:00 ir 19:00, pilnoji – 03:30. Laikai
 skaičiuojami `tvarkarastis.laiko_juosta` juosta; jos nenurodžius imama
 `config('app.timezone')`, o ji daugelyje projektų palikta UTC – tada „03:30"

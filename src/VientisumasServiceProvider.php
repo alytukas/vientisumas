@@ -65,19 +65,27 @@ class VientisumasServiceProvider extends ServiceProvider
 
             $zone = config('vientisumas.tvarkarastis.laiko_juosta');
 
-            $at = function (array $args, string $time) use ($schedule, $zone) {
-                $event = $schedule->command(VerifyCommand::class, $args)
-                    ->dailyAt($time)
-                    ->withoutOverlapping()
-                    ->runInBackground();
+            /*
+             | Kada paleisti, nurodoma dviem būdais: „07:00" yra laikas, o
+             | „0 * * * *" – cron išraiška. Skiriame pagal tarpą, nes laike
+             | jo niekada nebūna, o cron išraiškoje visada yra.
+             */
+            $at = function (array $args, string $when) use ($schedule, $zone) {
+                $event = $schedule->command(VerifyCommand::class, $args);
+
+                $event = str_contains(trim($when), ' ')
+                    ? $event->cron(trim($when))
+                    : $event->dailyAt($when);
+
+                $event->withoutOverlapping()->runInBackground();
 
                 // Be juostos laikas skaičiuojamas programos juosta, o ji
                 // dažnai palikta UTC – tada naktinė patikra pataiko į rytą.
                 return $zone === null ? $event : $event->timezone((string) $zone);
             };
 
-            foreach ((array) config('vientisumas.tvarkarastis.greita', []) as $time) {
-                $at(['--laiskas'], (string) $time);
+            foreach ((array) config('vientisumas.tvarkarastis.greita', []) as $when) {
+                $at(['--laiskas'], (string) $when);
             }
 
             $full = config('vientisumas.tvarkarastis.pilna');

@@ -131,3 +131,16 @@ it('be juostos lieka programos laikas', function () {
     // yra `app.timezone`, o ji dažniausiai palikta UTC.
     expect(app(Schedule::class)->events()[0]->timezone)->toBe(config('app.timezone'));
 });
+
+it('priima ir cron israiska, ne tik laika', function () {
+    config()->set('vientisumas.tvarkarastis.greita', ['0 * * * *']);
+    config()->set('vientisumas.tvarkarastis.pilna', '03:30');
+    config()->set('vientisumas.tvarkarastis.laiko_juosta', 'Europe/Vilnius');
+
+    $events = app(Schedule::class)->events();
+
+    expect($events[0]->expression)->toBe('0 * * * *')
+        ->and($events[0]->timezone)->toBe('Europe/Vilnius')
+        // Laikas ir cron israiska gali gyventi salia.
+        ->and($events[1]->expression)->toBe('30 3 * * *');
+});

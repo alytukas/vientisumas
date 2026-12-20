@@ -155,10 +155,18 @@ return [
     'tvarkarastis' => [
         'ijungtas' => true,
 
-        // Greitoji patikra – laikai 24 valandų formatu.
+        /*
+         | Greitoji patikra. Kiekvienas įrašas – arba laikas („07:00"),
+         | arba cron išraiška („0 * * * *" – kas valandą). Ji pigi: kelios
+         | sekundės ir jokio laiško, kol neatsiranda ko nors naujo, tad
+         | dažnumą riboja tik tai, kaip greitai nori sužinoti.
+         */
         'greita' => ['07:00', '13:00', '19:00'],
 
-        // Pilna patikra kartą per parą. `null` – nevykdyti.
+        /*
+         | Pilna patikra. `null` – nevykdyti. Ji perskaito kiekvieną failą,
+         | tad tinka naktis, o ne kas valanda.
+         */
         'pilna' => '03:30',
 
         /*
