@@ -160,5 +160,14 @@ return [
 
         // Pilna patikra kartą per parą. `null` – nevykdyti.
         'pilna' => '03:30',
+
+        /*
+         | Kurios juostos laikai aukščiau. `null` reiškia programos juostą
+         | (`config('app.timezone')`), o ji daugelyje projektų palikta UTC –
+         | tada „03:30" serveryje reikštų 05:30, ir naktinė patikra pataikytų
+         | į rytą. Įrašyk savo juostą, pvz. `Europe/Vilnius`; vasaros laikas
+         | pasislinks pats.
+         */
+        'laiko_juosta' => null,
     ],
 ];

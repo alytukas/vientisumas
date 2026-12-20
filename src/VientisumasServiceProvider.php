@@ -63,20 +63,27 @@ class VientisumasServiceProvider extends ServiceProvider
                 return;
             }
 
-            foreach ((array) config('vientisumas.tvarkarastis.greita', []) as $time) {
-                $schedule->command(VerifyCommand::class, ['--laiskas'])
-                    ->dailyAt((string) $time)
+            $zone = config('vientisumas.tvarkarastis.laiko_juosta');
+
+            $at = function (array $args, string $time) use ($schedule, $zone) {
+                $event = $schedule->command(VerifyCommand::class, $args)
+                    ->dailyAt($time)
                     ->withoutOverlapping()
                     ->runInBackground();
+
+                // Be juostos laikas skaičiuojamas programos juosta, o ji
+                // dažnai palikta UTC – tada naktinė patikra pataiko į rytą.
+                return $zone === null ? $event : $event->timezone((string) $zone);
+            };
+
+            foreach ((array) config('vientisumas.tvarkarastis.greita', []) as $time) {
+                $at(['--laiskas'], (string) $time);
             }
 
             $full = config('vientisumas.tvarkarastis.pilna');
 
             if ($full !== null) {
-                $schedule->command(VerifyCommand::class, ['--pilna', '--laiskas'])
-                    ->dailyAt((string) $full)
-                    ->withoutOverlapping()
-                    ->runInBackground();
+                $at(['--pilna', '--laiskas'], (string) $full);
             }
         });
     }

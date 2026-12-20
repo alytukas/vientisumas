@@ -107,3 +107,27 @@ it('tvarkaraščio neliečia, kai jis išjungtas', function () {
 
     expect(app(Schedule::class)->events())->toBe([]);
 });
+
+it('tvarkaraštį pasuka į nurodytą juostą', function () {
+    /*
+     | Programos juosta daugelyje projektų palikta UTC, o patikra turi
+     | suktis vietiniu laiku – antraip „03:30" serveryje reikštų 05:30.
+     */
+    config()->set('vientisumas.tvarkarastis.greita', ['07:00']);
+    config()->set('vientisumas.tvarkarastis.pilna', null);
+    config()->set('vientisumas.tvarkarastis.laiko_juosta', 'Europe/Vilnius');
+
+    $event = app(Schedule::class)->events()[0];
+
+    expect($event->timezone)->toBe('Europe/Vilnius')
+        ->and($event->expression)->toBe('0 7 * * *');
+});
+
+it('be juostos lieka programos laikas', function () {
+    config()->set('vientisumas.tvarkarastis.greita', ['07:00']);
+    config()->set('vientisumas.tvarkarastis.pilna', null);
+
+    // Būtent dėl šito nustatymas ir reikalingas: numatytoji Laravel juosta
+    // yra `app.timezone`, o ji dažniausiai palikta UTC.
+    expect(app(Schedule::class)->events()[0]->timezone)->toBe(config('app.timezone'));
+});
