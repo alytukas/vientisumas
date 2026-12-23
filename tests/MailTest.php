@@ -1,6 +1,10 @@
 <?php
 
+use Alyta\Vientisumas\IntegrityHistory;
+use Alyta\Vientisumas\IntegrityManifest;
 use Alyta\Vientisumas\Mail\IntegrityReport;
+use Illuminate\Console\Scheduling\CallbackEvent;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 
 /*
@@ -143,4 +147,59 @@ it('priima ir cron israiska, ne tik laika', function () {
         ->and($events[0]->timezone)->toBe('Europe/Vilnius')
         // Laikas ir cron israiska gali gyventi salia.
         ->and($events[1]->expression)->toBe('30 3 * * *');
+});
+
+it('be proc_open patikra lieka tame paciame procese', function () {
+    /*
+     | Laravel kiekvieną suplanuotą komandą paleidžia per
+     | `Symfony\Component\Process`, o dalis bendro hostingo `proc_open`
+     | išjungia. Tyliai nepasileidžia nė viena užduotis, tad ten patikra
+     | turi suktis tame pačiame procese kaip `schedule:run`.
+     */
+    config()->set('vientisumas.tvarkarastis.greita', ['0 * * * *']);
+    config()->set('vientisumas.tvarkarastis.pilna', null);
+    config()->set('vientisumas.tvarkarastis.atskiras_procesas', false);
+
+    $event = app(Schedule::class)->events()[0];
+
+    expect($event)->toBeInstanceOf(CallbackEvent::class)
+        // Laikas ir persidengimo apsauga nedingsta.
+        ->and($event->expression)->toBe('0 * * * *');
+});
+
+it('su proc_open patikra paleidziama atskirai', function () {
+    config()->set('vientisumas.tvarkarastis.greita', ['0 * * * *']);
+    config()->set('vientisumas.tvarkarastis.pilna', null);
+    config()->set('vientisumas.tvarkarastis.atskiras_procesas', true);
+
+    $event = app(Schedule::class)->events()[0];
+
+    expect($event)->toBeInstanceOf(Event::class)
+        ->and($event)->not->toBeInstanceOf(CallbackEvent::class)
+        ->and($event->runInBackground)->toBeTrue();
+});
+
+it('tame paciame procese patikra tikrai ivyksta', function () {
+    /*
+     | Svarbiausias iš trijų: tikrina ne tipą, o kad komanda apskritai
+     | pasileidžia. `Artisan::call()` vėliavas priima raktais, tad
+     | `['--pilna']` pavidalas čia tyliai nieko nepadarytų.
+     */
+    $s = serveris();
+
+    config()->set('vientisumas.saknys', $s['saknys']);
+    config()->set('vientisumas.manifestas', $s['manifestas']);
+    config()->set('vientisumas.istorija.katalogas', $s['saknis'].'/istorija');
+
+    file_put_contents($s['manifestas'], app(IntegrityManifest::class)->buildFromProject());
+
+    config()->set('vientisumas.tvarkarastis.greita', ['0 * * * *']);
+    config()->set('vientisumas.tvarkarastis.pilna', null);
+    config()->set('vientisumas.tvarkarastis.atskiras_procesas', false);
+
+    $event = app(Schedule::class)->events()[0];
+    $event->run(app());
+
+    // Patikra palieka pėdsaką istorijoje – vadinasi, ji sukosi.
+    expect(app(IntegrityHistory::class)->state())->toHaveKey('tikrinta');
 });

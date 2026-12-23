@@ -118,6 +118,29 @@ skaičiuojami `tvarkarastis.laiko_juosta` juosta; jos nenurodžius imama
 `config('app.timezone')`, o ji daugelyje projektų palikta UTC – tada „03:30"
 serveryje reikštų ne 03:30.
 
+### Jei bendras hostingas išjungęs `proc_open`
+
+Laravel kiekvieną suplanuotą komandą paleidžia atskirame procese, per
+`Symfony\Component\Process`. Dalis bendro hostingo (tarp jų Hostinger)
+`proc_open` išjungia, ir tada **nepasileidžia nė viena** suplanuota
+užduotis – ne tik šio paketo. Pėdsakas lieka vienas, logų eilutė:
+
+```
+production.ERROR: The Process class relies on proc_open, which is not
+available on your PHP installation.
+```
+
+Paketas tai aptinka pats ir tokiu atveju vykdo patikrą tame pačiame
+procese kaip `schedule:run`. Jei reikia nuspręsti rankomis:
+
+```php
+'atskiras_procesas' => false,  // null – aptikti, true – visada atskirai
+```
+
+Verta pasitikrinti ir kitas projekto užduotis: jei jos registruotos per
+`Schedule::command()`, serveryje su išjungtu `proc_open` jos tyliai
+nesisuka.
+
 Jei projekte Laravel cron'o nėra, galima kabinti komandą tiesiai:
 
 ```

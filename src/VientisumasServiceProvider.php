@@ -6,6 +6,7 @@ use Alyta\Vientisumas\Console\BuildManifestCommand;
 use Alyta\Vientisumas\Console\HistoryCommand;
 use Alyta\Vientisumas\Console\VerifyCommand;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\ServiceProvider;
 
 class VientisumasServiceProvider extends ServiceProvider
@@ -66,18 +67,49 @@ class VientisumasServiceProvider extends ServiceProvider
             $zone = config('vientisumas.tvarkarastis.laiko_juosta');
 
             /*
-             | Kada paleisti, nurodoma dviem būdais: „07:00" yra laikas, o
-             | „0 * * * *" – cron išraiška. Skiriame pagal tarpą, nes laike
-             | jo niekada nebūna, o cron išraiškoje visada yra.
+             | Laravel kiekvieną `Schedule::command()` paleidžia atskirame
+             | procese, per `Symfony\Component\Process`, o jam reikia
+             | `proc_open`. Dalis bendro hostingo jį išjungia, ir tada
+             | nepasileidžia nė viena suplanuota užduotis – tyliai, palikdama
+             | vieną eilutę logų. `Schedule::call()` vykdo komandą tame
+             | pačiame procese ir to nereikalauja, tad kur procesų nėra,
+             | einame tuo keliu. Kur yra, lieka atskiras procesas: jis
+             | izoliuotas ir nestabdo tvarkaraščio.
              */
-            $at = function (array $args, string $when) use ($schedule, $zone) {
-                $event = $schedule->command(VerifyCommand::class, $args);
+            $procesaiGalimi = config('vientisumas.tvarkarastis.atskiras_procesas')
+                ?? function_exists('proc_open');
 
+            $at = function (array $args, string $when) use ($schedule, $zone, $procesaiGalimi) {
+                if ($procesaiGalimi) {
+                    $event = $schedule->command(VerifyCommand::class, $args)->runInBackground();
+                } else {
+                    // Artisan::call() vėliavas priima raktais, ne „--pilna“ eilutėmis.
+                    $veliavos = array_fill_keys($args, true);
+
+                    $event = $schedule->call(static function () use ($veliavos): void {
+                        Artisan::call(VerifyCommand::class, $veliavos);
+                    });
+
+                    /*
+                     | `withoutOverlapping()` be vardo meta išimtį: komandą
+                     | jis atpažįsta pati, o uždarinys jokio vardo neturi.
+                     | Vardas sudaromas iš vėliavų, kad greitoji ir pilna
+                     | patikros turėtų atskirus užraktus – kaip ir tada, kai
+                     | jos sukasi atskiruose procesuose.
+                     */
+                    $event->name('vientisumas'.implode('', $args));
+                }
+
+                /*
+                 | Kada paleisti, nurodoma dviem būdais: „07:00" yra laikas,
+                 | o „0 * * * *" – cron išraiška. Skiriame pagal tarpą, nes
+                 | laike jo niekada nebūna, o cron išraiškoje visada yra.
+                 */
                 $event = str_contains(trim($when), ' ')
                     ? $event->cron(trim($when))
                     : $event->dailyAt($when);
 
-                $event->withoutOverlapping()->runInBackground();
+                $event->withoutOverlapping();
 
                 // Be juostos laikas skaičiuojamas programos juosta, o ji
                 // dažnai palikta UTC – tada naktinė patikra pataiko į rytą.

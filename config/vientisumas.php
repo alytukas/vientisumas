@@ -177,5 +177,21 @@ return [
          | pasislinks pats.
          */
         'laiko_juosta' => null,
+
+        /*
+         | Ar patikrą paleisti atskirame procese. `null` – nuspręsti pagal
+         | tai, ar serveryje yra `proc_open`.
+         |
+         | Laravel kiekvieną suplanuotą komandą paleidžia per
+         | `Symfony\Component\Process`, o dalis bendro hostingo `proc_open`
+         | išjungia. Tada nepasileidžia nė viena užduotis – ne tik šio
+         | paketo – ir pėdsakas lieka vienas: „The Process class relies on
+         | proc_open". Tokiu atveju patikra vykdoma tame pačiame procese
+         | kaip `schedule:run`.
+         |
+         | Rašyk `false`, jei `proc_open` yra, bet neveikia kaip reikiant;
+         | `true` – jei nori atskiro proceso bet kuriuo atveju.
+         */
+        'atskiras_procesas' => null,
     ],
 ];
